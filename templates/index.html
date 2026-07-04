@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChurnGuard AI — Live Demo</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+<!-- FIXED: use Flask's url_for so this resolves to /static/css/style.css -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+<style>
+  /* Demo-only: toggle between the form view and the result view */
+  #resultView { display: none; }
+  .demo-banner {
+    background: rgba(0, 229, 199, 0.08);
+    border: 1px solid rgba(0, 229, 199, 0.25);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 0.6rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-banner">
+  <i class="bi bi-info-circle"></i> This page runs the in-browser mock predictor. Wire the form to your real <code>/predict</code> route to use your XGBoost model.
+</div>
+
+<!-- ============================================================
+     NAVBAR
+     ============================================================ -->
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top glass-nav" style="top: 34px;">
+  <div class="container">
+    <a class="navbar-brand" href="#">
+      <span class="brand-mark"><i class="bi bi-cpu-fill"></i></span>
+      Churn<span class="text-accent">Guard</span> <span class="ai-tag">AI</span>
+    </a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item">
+          <a class="btn btn-predict-nav" href="#formView" onclick="showForm()">
+            <i class="bi bi-lightning-charge-fill"></i> Predict Now
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================
+     FORM VIEW
+     ============================================================ -->
+<section class="section form-section" id="formView" style="padding-top: 150px; min-height: 100vh;">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="section-eyebrow">Try It Now</span>
+      <h2 class="section-title text-white">Run a Churn Prediction</h2>
+      <p class="section-text text-light-70">Enter subscriber details below to generate an instant risk assessment</p>
+    </div>
+
+    <div class="form-glass-card mx-auto">
+      <form id="churnForm" novalidate>
+
+        <div class="form-group-title"><i class="bi bi-person-vcard"></i> Personal Details</div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-gender-ambiguous"></i> Gender</label>
+            <select class="form-select" name="gender" required>
+              <option value="" disabled selected>Choose gender</option>
+              <option>Male</option><option>Female</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-person-badge"></i> Senior Citizen</label>
+            <select class="form-select" name="SeniorCitizen" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option value="0">No</option><option value="1">Yes</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-people"></i> Partner</label>
+            <select class="form-select" name="Partner" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Yes</option><option>No</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-house-heart"></i> Dependents</label>
+            <select class="form-select" name="Dependents" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Yes</option><option>No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group-title"><i class="bi bi-wallet2"></i> Account Details</div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-calendar3"></i> Tenure (Months)</label>
+            <input type="number" min="0" class="form-control" name="tenure" placeholder="e.g. 12" required>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-cash-coin"></i> Monthly Charges ($)</label>
+            <input type="number" min="0" step="0.01" class="form-control" name="MonthlyCharges" placeholder="e.g. 65.50" required>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-file-earmark-text"></i> Contract</label>
+            <select class="form-select" name="Contract" required>
+              <option value="" disabled selected>Choose contract type</option>
+              <option>Month-to-month</option><option>One year</option><option>Two year</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-receipt"></i> Paperless Billing</label>
+            <select class="form-select" name="PaperlessBilling" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Yes</option><option>No</option>
+            </select>
+          </div>
+          <div class="col-md-12 mb-3">
+            <label class="form-label"><i class="bi bi-credit-card"></i> Payment Method</label>
+            <select class="form-select" name="PaymentMethod" required>
+              <option value="" disabled selected>Choose payment method</option>
+              <option>Electronic check</option><option>Mailed check</option>
+              <option>Bank transfer (automatic)</option><option>Credit card (automatic)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group-title"><i class="bi bi-router"></i> Service Details</div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-telephone"></i> Phone Service</label>
+            <select class="form-select" name="PhoneService" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Yes</option><option>No</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-telephone-plus"></i> Multiple Lines</label>
+            <select class="form-select" name="MultipleLines" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>No</option><option>Yes</option><option>No phone service</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-wifi"></i> Internet Service</label>
+            <select class="form-select" name="InternetService" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Fiber optic</option><option>DSL</option><option>No</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-shield-lock"></i> Online Security</label>
+            <select class="form-select" name="OnlineSecurity" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Yes</option><option>No</option><option>No internet service</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-cloud-arrow-up"></i> Online Backup</label>
+            <select class="form-select" name="OnlineBackup" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Yes</option><option>No</option><option>No internet service</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-hdd-network"></i> Device Protection</label>
+            <select class="form-select" name="DeviceProtection" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Yes</option><option>No</option><option>No internet service</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-headset"></i> Tech Support</label>
+            <select class="form-select" name="TechSupport" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Yes</option><option>No</option><option>No internet service</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-tv"></i> Streaming TV</label>
+            <select class="form-select" name="StreamingTV" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Yes</option><option>No</option><option>No internet service</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-film"></i> Streaming Movies</label>
+            <select class="form-select" name="StreamingMovies" required>
+              <option value="" disabled selected>Choose an option</option>
+              <option>Yes</option><option>No</option><option>No internet service</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="text-center mt-4">
+          <button type="submit" class="btn btn-predict-submit btn-lg px-5" id="predictBtn">
+            <span class="btn-text"><i class="bi bi-lightning-charge-fill"></i> Predict Churn</span>
+            <span class="btn-loading d-none">
+              <span class="spinner-border spinner-border-sm" role="status"></span> Analyzing...
+            </span>
+          </button>
+          <p class="form-hint mt-3"><i class="bi bi-info-circle"></i> All fields are required for an accurate prediction</p>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     RESULT VIEW
+     ============================================================ -->
+<section class="hero result-hero" id="resultView">
+  <div class="hero-grid"></div>
+  <div class="hero-glow glow-a"></div>
+  <div class="hero-glow glow-b"></div>
+
+  <div class="container position-relative" style="padding-top: 150px;">
+    <div class="row justify-content-center py-5">
+      <div class="col-lg-9">
+
+        <div class="text-center mb-5">
+          <span class="eyebrow"><i class="bi bi-cpu"></i> Model Inference Complete</span>
+          <h1 class="hero-title mt-3">Prediction Result</h1>
+          <p class="hero-lead mx-auto">Here's what the model found for the subscriber profile you submitted.</p>
+        </div>
+
+        <div class="result-panel glass-card mx-auto">
+          <div class="panel-head">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+            <span class="panel-title">prediction_result.json</span>
+            <span class="panel-timestamp mono" id="resultTimestamp"></span>
+          </div>
+
+          <div class="panel-body">
+            <div class="result-score-row">
+              <div class="result-gauge" id="resultGauge" data-probability="0">
+                <svg viewBox="0 0 140 140" class="gauge-svg">
+                  <circle cx="70" cy="70" r="60" class="gauge-track"></circle>
+                  <circle cx="70" cy="70" r="60" class="gauge-fill" data-gauge-circle></circle>
+                </svg>
+                <div class="gauge-label">
+                  <span class="gauge-value mono" id="gaugeValue">0%</span>
+                  <span class="gauge-caption">Churn Prob.</span>
+                </div>
+              </div>
+
+              <div class="result-summary">
+                <span class="risk-badge" id="riskBadge"><i class="bi bi-exclamation-triangle-fill"></i> <span id="riskBadgeText">Risk</span></span>
+                <h3 class="result-verdict" id="verdictText">—</h3>
+                <p class="result-subtext" id="verdictSubtext">—</p>
+              </div>
+            </div>
+
+            <div class="panel-divider"></div>
+
+            <div class="result-section-label mono"><i class="bi bi-input-cursor-text"></i> input_snapshot</div>
+            <div class="input-snapshot-grid" id="inputSnapshot"></div>
+          </div>
+        </div>
+
+        <div class="recommendations-block">
+          <div class="result-section-label mono"><i class="bi bi-clipboard2-pulse"></i> recommended_actions</div>
+          <div class="row g-3 mt-1" id="recommendationsGrid"></div>
+        </div>
+
+        <div class="text-center mt-5">
+          <button class="btn btn-primary-cta" onclick="showForm()">
+            <i class="bi bi-arrow-repeat"></i> Run Another Prediction
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+<!-- FIXED: use Flask's url_for so this resolves to /static/js/script.js -->
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+<script>
+  // ============================================================
+  // DEMO-ONLY MOCK PREDICTION LOGIC
+  // Replace this block with your real form (action="/predict" method="POST")
+  // once you're ready to use your actual XGBoost model instead of this
+  // in-browser heuristic. Everything else on this page (markup, CSS,
+  // gauge, badges) is identical to the real app.
+  // ============================================================
+
+  function showForm() {
+    document.getElementById("resultView").style.display = "none";
+    document.getElementById("formView").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function showResult() {
+    document.getElementById("formView").style.display = "none";
+    document.getElementById("resultView").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function mockChurnProbability(data) {
+    // A rough, illustrative heuristic only — NOT a real model.
+    let score = 0.15;
+    if (data.Contract === "Month-to-month") score += 0.35;
+    if (data.Contract === "One year") score += 0.1;
+    if (data.PaymentMethod === "Electronic check") score += 0.15;
+    if (Number(data.tenure) < 12) score += 0.15;
+    if (Number(data.MonthlyCharges) > 80) score += 0.1;
+    if (data.InternetService === "Fiber optic") score += 0.1;
+    if (data.TechSupport === "No") score += 0.05;
+    if (data.PaperlessBilling === "Yes") score += 0.05;
+    return Math.min(Math.max(score, 0.03), 0.97);
+  }
+
+  document.getElementById("churnForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = e.target;
+    if (!form.checkValidity()) {
+      form.classList.add("was-validated");
+      return;
+    }
+
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+    const probability = mockChurnProbability(data);
+
+    let riskLevel = "low";
+    if (probability >= 0.66) riskLevel = "high";
+    else if (probability >= 0.33) riskLevel = "medium";
+
+    // --- Gauge ---
+    const gauge = document.getElementById("resultGauge");
+    gauge.className = "result-gauge risk-" + riskLevel;
+    gauge.dataset.probability = probability;
+    document.getElementById("gaugeValue").textContent = Math.round(probability * 100) + "%";
+
+    const circle = document.querySelector("[data-gauge-circle]");
+    const circumference = 2 * Math.PI * 60;
+    circle.style.strokeDasharray = `${circumference}`;
+    circle.style.strokeDashoffset = `${circumference}`;
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        circle.style.strokeDashoffset = `${circumference - circumference * probability}`;
+      }, 150);
+    });
+
+    // --- Badge + verdict ---
+    const badge = document.getElementById("riskBadge");
+    badge.className = "risk-badge risk-" + riskLevel;
+    document.getElementById("riskBadgeText").textContent =
+      riskLevel.charAt(0).toUpperCase() + riskLevel.slice(1) + " Risk";
+
+    const verdicts = {
+      high: ["This subscriber is likely to churn.", "Retention action is recommended before the next billing cycle."],
+      medium: ["This subscriber shows moderate churn risk.", "Worth monitoring — a proactive touchpoint could help retention."],
+      low: ["This subscriber is likely to stay.", "No immediate action needed, but keep standard engagement going."],
+    };
+    document.getElementById("verdictText").textContent = verdicts[riskLevel][0];
+    document.getElementById("verdictSubtext").textContent = verdicts[riskLevel][1];
+
+    // --- Input snapshot ---
+    const snapshotFields = [
+      ["contract_type", data.Contract],
+      ["tenure_months", data.tenure],
+      ["monthly_charges", "$" + data.MonthlyCharges],
+      ["payment_method", data.PaymentMethod],
+      ["internet_service", data.InternetService],
+      ["paperless_billing", data.PaperlessBilling],
+    ];
+    document.getElementById("inputSnapshot").innerHTML = snapshotFields
+      .map(([k, v]) => `<div class="panel-row"><span>${k}</span><span class="mono">${v}</span></div>`)
+      .join("");
+
+    // --- Recommendations (vary slightly by risk tier) ---
+    const recsByRisk = {
+      high: [
+        ["bi-tag-fill", "Offer a loyalty discount", "Propose a short-term rate reduction tied to a 12-month contract renewal."],
+        ["bi-headset", "Trigger a retention call", "Route this profile to the retention team for direct outreach within 48 hours."],
+        ["bi-file-earmark-text", "Promote annual contracts", "Month-to-month subscribers churn most — incentivize a switch to a longer term."],
+      ],
+      medium: [
+        ["bi-envelope-paper", "Send a check-in email", "A light-touch satisfaction survey can surface issues before they escalate."],
+        ["bi-gift", "Highlight unused perks", "Remind the subscriber of add-ons or bundles included in their current plan."],
+        ["bi-graph-up", "Watch usage trends", "Flag this account for review if engagement drops further next cycle."],
+      ],
+      low: [
+        ["bi-star-fill", "Continue standard engagement", "No special intervention needed — maintain regular communication."],
+        ["bi-arrow-up-circle", "Consider an upsell", "Stable subscribers are good candidates for premium add-ons."],
+        ["bi-emoji-smile", "Request a referral", "Happy long-tenure customers are prime candidates for referral programs."],
+      ],
+    };
+    document.getElementById("recommendationsGrid").innerHTML = recsByRisk[riskLevel]
+      .map(
+        ([icon, title, text]) => `
+      <div class="col-md-4">
+        <div class="recommendation-card">
+          <div class="feature-icon"><i class="bi ${icon}"></i></div>
+          <h5>${title}</h5>
+          <p>${text}</p>
+        </div>
+      </div>`
+      )
+      .join("");
+
+    document.getElementById("resultTimestamp").textContent = new Date().toLocaleString();
+
+    showResult();
+  });
+</script>
+
+</body>
+</html>

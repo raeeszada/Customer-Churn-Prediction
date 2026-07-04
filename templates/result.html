@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prediction Result | ChurnGuard AI</title>
+<link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}" type="image/png">
+
+<!-- Bootstrap 5 -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- AOS Animation -->
+<link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+<!-- Custom CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top glass-nav">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <span class="brand-mark"><i class="bi bi-cpu-fill"></i></span>
+      Churn<span class="text-accent">Guard</span> <span class="ai-tag">AI</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <i class="bi bi-list text-white fs-2"></i>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+        <li class="nav-item"><a class="nav-link" href="/#about">About</a></li>
+        <li class="nav-item"><a class="nav-link" href="/#features">Features</a></li>
+        <li class="nav-item"><a class="nav-link" href="/#stack">Tech Stack</a></li>
+        <li class="nav-item"><a class="nav-link" href="/#workflow">Workflow</a></li>
+        <li class="nav-item ms-lg-2">
+          <a class="btn btn-predict-nav" href="/#prediction-form">
+            <i class="bi bi-arrow-repeat"></i> New Prediction
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= RESULT HERO ================= -->
+<header class="hero result-hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow glow-a"></div>
+  <div class="hero-glow glow-b"></div>
+
+  <div class="container position-relative">
+    <div class="row justify-content-center py-5">
+      <div class="col-lg-9">
+
+        <div class="text-center mb-5" data-aos="fade-up">
+          <span class="eyebrow"><i class="bi bi-cpu"></i> Model Inference Complete</span>
+          <h1 class="hero-title mt-3">Prediction Result</h1>
+          <p class="hero-lead mx-auto">
+            Here's what the model found for the subscriber profile you submitted.
+          </p>
+        </div>
+
+        <!-- ============ RESULT TERMINAL CARD ============ -->
+        <div class="result-panel glass-card mx-auto" data-aos="fade-up" data-aos-delay="100">
+          <div class="panel-head">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+            <span class="panel-title">prediction_result.json</span>
+            <span class="panel-timestamp mono">{{ timestamp | default('') }}</span>
+          </div>
+
+          <div class="panel-body">
+
+            <div class="result-score-row">
+              <div class="result-gauge risk-{{ risk_level | default('high') | lower }}" data-probability="{{ probability | default(0.83) }}">
+                <svg viewBox="0 0 140 140" class="gauge-svg">
+                  <circle cx="70" cy="70" r="60" class="gauge-track"></circle>
+                  <circle cx="70" cy="70" r="60" class="gauge-fill" data-gauge-circle></circle>
+                </svg>
+                <div class="gauge-label">
+                  <span class="gauge-value mono">{{ "%.0f"|format((probability | default(0.83)) * 100) }}%</span>
+                  <span class="gauge-caption">Churn Prob.</span>
+                </div>
+              </div>
+
+              <div class="result-summary">
+                <span class="risk-badge risk-{{ risk_level | default('high') | lower }}">
+                  <i class="bi bi-exclamation-triangle-fill"></i>
+                  {{ risk_level | default('High') }} Risk
+                </span>
+                <h3 class="result-verdict">
+                  {{ verdict_text | default('This subscriber is likely to churn.') }}
+                </h3>
+                <p class="result-subtext">
+                  {{ verdict_subtext | default('Retention action is recommended before the next billing cycle.') }}
+                </p>
+              </div>
+            </div>
+
+            <div class="panel-divider"></div>
+
+            <!-- ============ INPUT SNAPSHOT ============ -->
+            <div class="result-section-label mono"><i class="bi bi-input-cursor-text"></i> input_snapshot</div>
+            <div class="input-snapshot-grid">
+              <div class="panel-row"><span>contract_type</span><span class="mono">{{ Contract | default('Month-to-month') }}</span></div>
+              <div class="panel-row"><span>tenure_months</span><span class="mono">{{ tenure | default('—') }}</span></div>
+              <div class="panel-row"><span>monthly_charges</span><span class="mono">${{ MonthlyCharges | default('—') }}</span></div>
+              <div class="panel-row"><span>payment_method</span><span class="mono">{{ PaymentMethod | default('—') }}</span></div>
+              <div class="panel-row"><span>internet_service</span><span class="mono">{{ InternetService | default('—') }}</span></div>
+              <div class="panel-row"><span>paperless_billing</span><span class="mono">{{ PaperlessBilling | default('—') }}</span></div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ============ RECOMMENDATIONS ============ -->
+        <div class="recommendations-block" data-aos="fade-up" data-aos-delay="150">
+          <div class="result-section-label mono"><i class="bi bi-clipboard2-pulse"></i> recommended_actions</div>
+          <div class="row g-3 mt-1">
+            {% for action in recommendations | default([
+              {'icon': 'bi-tag-fill', 'title': 'Offer a loyalty discount', 'text': 'Propose a short-term rate reduction tied to a 12-month contract renewal.'},
+              {'icon': 'bi-headset', 'title': 'Trigger a retention call', 'text': 'Route this profile to the retention team for direct outreach within 48 hours.'},
+              {'icon': 'bi-file-earmark-text', 'title': 'Promote annual contracts', 'text': 'Month-to-month subscribers churn most — incentivize a switch to a longer term.'}
+            ]) %}
+            <div class="col-md-4">
+              <div class="recommendation-card">
+                <div class="feature-icon"><i class="bi {{ action.icon }}"></i></div>
+                <h5>{{ action.title }}</h5>
+                <p>{{ action.text }}</p>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- ============ ACTIONS ============ -->
+        <div class="text-center mt-5" data-aos="fade-up" data-aos-delay="200">
+          <a href="/#prediction-form" class="btn btn-primary-cta">
+            <i class="bi bi-arrow-repeat"></i> Run Another Prediction
+          </a>
+          <a href="/" class="btn btn-ghost-cta ms-2">
+            <i class="bi bi-house"></i> Back to Home
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= FOOTER ================= -->
+<footer class="footer">
+  <div class="container">
+    <div class="row gy-4">
+      <div class="col-lg-4">
+        <a href="/" class="footer-brand"><i class="bi bi-cpu-fill"></i> Churn<span class="text-accent">Guard</span> AI</a>
+        <p class="footer-text">An end-to-end Machine Learning system for predicting telecom customer churn, built with XGBoost and Flask.</p>
+      </div>
+      <div class="col-lg-4">
+        <h6 class="footer-heading">Quick Links</h6>
+        <ul class="footer-links">
+          <li><a href="/#about">About</a></li>
+          <li><a href="/#features">Features</a></li>
+          <li><a href="/#workflow">Workflow</a></li>
+          <li><a href="/#prediction-form">Predict</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-4">
+        <h6 class="footer-heading">Connect</h6>
+        <p class="footer-text mb-2">Raees Zada — Data Scientist</p>
+        <div class="footer-social">
+          <a href="https://github.com/raeeszada" target="_blank" rel="noopener" aria-label="GitHub"><i class="bi bi-github"></i></a>
+          <a href="www.linkedin.com/in/raees-ul-mujtaba-21a631343" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+          <a href="mailto:raeesulmujtaba@gmail.com" aria-label="Email"><i class="bi bi-envelope-fill"></i></a>
+        </div>
+      </div>
+    </div>
+    <hr class="footer-divider">
+    <div class="text-center footer-bottom">
+      &copy; <span id="year"></span> ChurnGuard AI. Built by Raees Zada.
+    </div>
+  </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- AOS -->
+<script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+<!-- Custom JS -->
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

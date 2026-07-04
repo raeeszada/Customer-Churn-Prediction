@@ -1,0 +1,57 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# ===== Virtual environment =====
+venv/
+env/
+ENV/
+.venv/
+
+# ===== Environment variables / secrets =====
+.env
+.flaskenv
+
+# ===== Jupyter Notebook =====
+.ipynb_checkpoints/
+
+# ===== Model artifacts (usually large / regenerated) =====
+# Comment these out if you WANT to commit your trained model files
+# *.pkl
+# *.joblib
+# *.model
+# *.bin
+
+# ===== Flask =====
+instance/
+.webassets-cache
+
+# ===== Data files (often large, sometimes contain sensitive info) =====
+*.csv
+*.xlsx
+!sample_data.csv
+
+# ===== OS files =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== Editor / IDE =====
+.vscode/
+.idea/
+*.swp
+
+# ===== Logs =====
+*.log
+
+# ===== Distribution / packaging =====
+build/
+dist/
+*.egg-info/
+
+# ===== Testing / coverage =====
+.pytest_cache/
+.coverage
+htmlcov/
